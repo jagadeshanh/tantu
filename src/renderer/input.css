@@ -1,0 +1,124 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --c-bg: 245 246 250; --c-panel: 255 255 255; --c-elevated: 240 242 247; --c-line: 224 228 236;
+  --c-ink: 23 26 33; --c-muted: 104 112 128; --c-accent: 79 70 229; --c-ok: 22 163 74; --c-err: 220 38 38;
+  color-scheme: light;
+}
+.dark {
+  --c-bg: 13 14 19; --c-panel: 22 24 31; --c-elevated: 31 34 44; --c-line: 44 48 60;
+  --c-ink: 229 231 238; --c-muted: 139 145 162; --c-accent: 99 102 241; --c-ok: 74 222 128; --c-err: 248 113 113;
+  color-scheme: dark;
+}
+
+@layer base {
+  html, body { height: 100%; }
+  body { overflow: hidden; }
+  * { scrollbar-width: thin; scrollbar-color: rgb(var(--c-line)) transparent; }
+  ::selection { background: rgb(var(--c-accent) / .28); }
+}
+
+@layer components {
+  .btn { @apply inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-medium text-ink shadow-sm transition hover:bg-elevated disabled:cursor-default disabled:opacity-40 disabled:hover:bg-panel; }
+  .btn-primary { @apply border-transparent bg-accent text-white hover:bg-accent/90 disabled:hover:bg-accent; }
+  .btn-icon { @apply inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition hover:bg-elevated hover:text-ink; }
+  .input { @apply w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-accent focus:ring-2 focus:ring-accent/25; }
+  .field { @apply flex flex-col gap-1.5; }
+  .field > span { @apply text-xs font-medium text-muted; }
+  .field em { @apply ml-1 font-normal not-italic opacity-70; }
+  .kbd { @apply rounded border border-line bg-elevated px-1.5 py-0.5 font-sans text-[10px] text-muted; }
+
+  .pick { @apply relative flex items-center; }
+  .pick select { @apply h-8 min-w-[9rem] max-w-[15rem] cursor-pointer appearance-none rounded-lg border border-line bg-panel pl-8 pr-7 text-xs font-medium text-ink shadow-sm outline-none transition hover:bg-elevated focus:border-accent focus:ring-2 focus:ring-accent/25 disabled:cursor-default disabled:opacity-45; }
+
+  .seg { @apply rounded-md p-1.5 text-muted transition hover:text-ink; }
+  .seg.on { @apply bg-panel text-ink shadow-sm; }
+
+  /* Sidebar tree */
+  .node { @apply mx-1.5 flex cursor-pointer select-none items-center gap-1.5 rounded-md py-[3px] pr-2 text-[13px] text-ink/90 hover:bg-elevated; }
+  .node.active { @apply bg-accent/10 text-ink; }
+  .node.active .lbl { @apply font-semibold; }
+  .node .arr, .node .ic { @apply flex h-4 w-4 flex-none items-center justify-center; }
+  .node .arr { @apply text-muted; }
+  .node .lbl { @apply truncate; }
+  .node .type { @apply ml-1 truncate text-[11px] text-muted; }
+  .node .actions { @apply ml-auto hidden items-center gap-0.5; }
+  .node:hover .actions { @apply flex; }
+  .node .actions span { @apply flex cursor-pointer rounded p-1 text-muted hover:bg-line hover:text-ink; }
+
+  /* Tabs */
+  .tab { @apply flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-t-lg border border-b-0 border-transparent px-3 py-1.5 text-xs text-muted hover:text-ink; }
+  .tab.active { @apply border-line bg-panel font-medium text-ink; box-shadow: inset 0 2px rgb(var(--c-accent)); }
+  .tab .x { @apply flex rounded p-0.5 opacity-0 hover:bg-elevated hover:text-err; }
+  .tab:hover .x, .tab.active .x { @apply opacity-100; }
+
+  /* Result states */
+  .empty { @apply flex h-full min-h-[120px] flex-col items-center justify-center gap-2 text-muted; }
+  .error { @apply m-4 whitespace-pre-wrap rounded-xl border border-err/30 bg-err/10 p-4 font-mono text-xs text-err; }
+
+  /* Result grid */
+  table.rs { @apply border-separate border-spacing-0 font-mono text-xs; table-layout: fixed; }
+  table.rs th { @apply sticky top-0 z-[2] h-8 overflow-hidden text-ellipsis whitespace-nowrap border-b border-r border-line bg-elevated px-3 text-left text-[11px] font-semibold text-muted; }
+  table.rs th span { @apply block truncate; }
+  table.rs th .rz { @apply absolute bottom-0 right-0 top-0 w-1.5 cursor-col-resize hover:bg-accent; }
+  table.rs td { @apply h-7 overflow-hidden text-ellipsis whitespace-nowrap border-b border-r border-line px-3 text-ink; }
+  table.rs tbody tr:nth-child(even) td { background: rgb(var(--c-elevated) / .45); }
+  table.rs tbody tr:hover td { background: rgb(var(--c-accent) / .08); }
+  table.rs td.sel { outline: 2px solid rgb(var(--c-accent)); outline-offset: -2px; background: rgb(var(--c-accent) / .14) !important; }
+  table.rs th.rn, table.rs td.rn { @apply sticky left-0 z-[1] px-2 text-right text-muted; background: rgb(var(--c-elevated)) !important; }
+  table.rs th.rn { @apply z-[3]; }
+  td.null { @apply italic text-muted/70; }
+  td.num { @apply text-right; }
+
+  /* Status bar */
+  #status::before { content: ''; @apply h-1.5 w-1.5 flex-none rounded-full bg-muted/60; }
+  #status.ok::before { @apply bg-ok; }
+  #status.err::before { @apply bg-err; }
+  #status.err { @apply text-err; }
+
+  /* Connection dialog: 10-database picker & driver badges */
+  .db-badge { @apply inline-flex flex-none items-center justify-center rounded-lg font-mono font-bold tracking-tight text-white shadow-sm; }
+  .db-item { @apply flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-elevated; }
+  .db-item.on { @apply bg-accent/15 text-ink ring-1 ring-accent/30; }
+  .dlg-tab { @apply cursor-pointer rounded-md px-2.5 py-1 font-medium text-muted transition hover:text-ink; }
+  .dlg-tab.on { @apply bg-panel text-ink shadow-sm; }
+  .drv-pill { @apply inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium; }
+  .drv-pill.ok { @apply bg-ok/15 text-ok; }
+  .drv-pill.warn { @apply bg-amber-500/15 text-amber-600 dark:text-amber-400; }
+  .drv-cap { @apply rounded-md border border-line bg-panel px-2 py-0.5 text-[11px] font-medium text-ink/80; }
+
+  /* Context menu (DataGrip-style) */
+  .ctx-menu { @apply fixed z-50 min-w-[196px] rounded-xl border border-line bg-panel p-1 text-xs text-ink shadow-soft; }
+  .ctx-item { @apply flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-ink/90 transition hover:bg-accent/15 hover:text-ink; }
+  .ctx-sep { @apply my-1 h-px bg-line; }
+
+  /* Sortable data grid headers */
+  table.rs th.sortable { @apply cursor-pointer select-none hover:bg-line/40 hover:text-ink; }
+  table.rs th .sort-ind { @apply ml-1 text-[9px] text-accent; }
+
+  /* Staged inline edits & search highlights */
+  table.rs td.dirty { background: rgb(245 158 11 / .22) !important; box-shadow: inset 2px 0 rgb(245 158 11); }
+  table.rs tr.row-insert td { background: rgb(22 163 74 / .14) !important; }
+  table.rs tr.row-delete td { background: rgb(220 38 38 / .15) !important; text-decoration: line-through; opacity: .75; }
+  table.rs td.match { background: rgb(250 204 21 / .32) !important; }
+  table.rs td.editing { @apply p-0 !important; }
+  table.rs td input.cell-edit { @apply block h-7 w-full border-0 bg-panel px-3 font-mono text-xs text-ink outline-none; box-sizing: border-box; }
+
+  /* Quick switcher item */
+  .quick-item { @apply flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-ink/90 hover:bg-elevated; }
+  .quick-item.on { @apply bg-accent/15 text-ink; }
+
+  /* Simple toast notifications */
+  .toast { @apply pointer-events-auto flex items-start gap-2.5 rounded-xl border border-line bg-panel px-3.5 py-2.5 text-xs text-ink shadow-soft; }
+  .toast.ok { @apply border-ok/40; }
+  .toast.err { @apply border-err/50; }
+
+  /* Explain 4-icon view switcher */
+  .exp-tab { @apply inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-muted transition hover:text-ink; }
+  .exp-tab.on { @apply bg-panel text-ink shadow-sm; }
+
+  /* Foreign key jump link in grid */
+  .fk-jump { @apply ml-1.5 inline-flex cursor-pointer items-center rounded px-1 py-0.5 text-[10px] text-sky-500 opacity-60 transition hover:bg-sky-500/15 hover:opacity-100; }
+}

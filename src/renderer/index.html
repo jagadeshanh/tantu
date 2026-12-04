@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src blob: data:; img-src 'self' data:; connect-src 'self'" />
+<title>Tantu</title>
+<link rel="stylesheet" href="tailwind.css" />
+<script src="theme-init.js"></script>
+</head>
+<body class="h-full bg-bg font-sans text-[13px] text-ink antialiased">
+<div id="app" class="flex h-full flex-col">
+
+  <!-- Top bar: brand, connection / database / schema pickers, theme -->
+  <header class="flex h-12 flex-none items-center gap-3 border-b border-line bg-panel px-4">
+    <div class="flex items-center gap-2 pr-1">
+      <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-500 text-white shadow-sm">
+        <i data-icon="database" data-cls="h-4 w-4"></i>
+      </div>
+      <span class="text-sm font-semibold tracking-tight">Tantu</span>
+    </div>
+    <span class="h-5 w-px bg-line"></span>
+
+    <label class="pick" title="Connection">
+      <i data-icon="plug" data-cls="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted"></i>
+      <select id="sel-conn"></select>
+      <i data-icon="chevD" data-cls="pointer-events-none absolute right-2 h-3 w-3 text-muted"></i>
+    </label>
+    <button id="btn-edit-active-conn" class="btn-icon h-8 w-8 -ml-1.5" title="Edit active connection" disabled><i data-icon="pencil" data-cls="h-3.5 w-3.5"></i></button>
+    <label class="pick" title="Database">
+      <i data-icon="database" data-cls="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted"></i>
+      <select id="sel-db" disabled></select>
+      <i data-icon="chevD" data-cls="pointer-events-none absolute right-2 h-3 w-3 text-muted"></i>
+    </label>
+    <label class="pick" title="Schema (sets search_path for queries)">
+      <i data-icon="folder" data-cls="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted"></i>
+      <select id="sel-schema" disabled></select>
+      <i data-icon="chevD" data-cls="pointer-events-none absolute right-2 h-3 w-3 text-muted"></i>
+    </label>
+
+    <span id="env-badge" class="hidden rounded-md px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white"></span>
+    <span id="ro-badge" class="hidden inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400" title="Read-Only connection">
+      <i data-icon="lock" data-cls="h-3 w-3"></i>READ-ONLY
+    </span>
+
+    <div class="ml-auto flex items-center gap-1.5">
+      <button id="btn-quick-open" class="btn h-8 px-2.5 text-muted hover:text-ink" title="Quick Switcher / Search Everywhere">
+        <i data-icon="search" data-cls="h-3.5 w-3.5"></i>
+        <span class="hidden sm:inline">Search</span>
+        <kbd id="quick-key" class="kbd">⌘P</kbd>
+      </button>
+      <button id="btn-activity" class="btn-icon h-8 w-8" title="Live Activity, Locks &amp; Table Sizes"><i data-icon="activity" data-cls="h-4 w-4"></i></button>
+      <button id="btn-import" class="btn-icon h-8 w-8" title="Import CSV / JSON into Table"><i data-icon="upload" data-cls="h-4 w-4"></i></button>
+      <button id="btn-diff" class="btn-icon h-8 w-8" title="Schema Diff &amp; Result Diff"><i data-icon="diff" data-cls="h-4 w-4"></i></button>
+      <span class="h-4 w-px bg-line"></span>
+      <button id="btn-consoles" class="btn-icon h-8 w-8" title="Saved Consoles"><i data-icon="code" data-cls="h-4 w-4"></i></button>
+      <button id="btn-history" class="btn-icon h-8 w-8" title="Query History"><i data-icon="clock" data-cls="h-4 w-4"></i></button>
+      <button id="btn-favorites" class="btn-icon h-8 w-8" title="Saved Favorites & Snippets"><i data-icon="star" data-cls="h-4 w-4"></i></button>
+      <div id="theme-seg" class="flex rounded-lg bg-elevated p-0.5" title="Theme">
+        <button class="seg" data-theme="light" title="Light"><i data-icon="sun" data-cls="h-3.5 w-3.5"></i></button>
+        <button class="seg" data-theme="system" title="System"><i data-icon="monitor" data-cls="h-3.5 w-3.5"></i></button>
+        <button class="seg" data-theme="dark" title="Dark"><i data-icon="moon" data-cls="h-3.5 w-3.5"></i></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="flex min-h-0 flex-1">
+    <aside id="sidebar" class="flex w-72 min-w-[180px] flex-col border-r border-line bg-panel">
+      <div class="flex h-10 flex-none items-center justify-between px-3">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">Explorer</span>
+        <span class="flex gap-0.5">
+          <button id="btn-refresh" class="btn-icon" title="Refresh all connections"><i data-icon="refresh" data-cls="h-3.5 w-3.5"></i></button>
+          <button id="btn-new-conn" class="btn-icon" title="New connection"><i data-icon="plus" data-cls="h-4 w-4"></i></button>
+        </span>
+      </div>
+      <div class="px-2.5 pb-2">
+        <div class="relative flex items-center">
+          <i data-icon="search" data-cls="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted"></i>
+          <input id="tree-filter" class="input h-7 py-1 pl-8 pr-6 text-xs" placeholder="Filter tables, schemas…" />
+          <button id="tree-filter-clear" type="button" class="hidden absolute right-1.5 rounded p-0.5 text-muted hover:text-ink"><i data-icon="x" data-cls="h-3 w-3"></i></button>
+        </div>
+      </div>
+      <div id="tree" class="flex-1 overflow-auto pb-3"></div>
+    </aside>
+    <div id="splitter-v" class="w-1 flex-none cursor-col-resize transition hover:bg-accent/40"></div>
+
+    <main id="main" class="flex min-w-0 flex-1 flex-col">
+      <div id="tabbar" class="flex flex-none items-end gap-1 border-b border-line bg-bg px-3 pt-2">
+        <div id="tabs" class="flex min-w-0 flex-1 gap-1 overflow-x-auto"></div>
+        <button id="btn-new-tab" class="btn-icon mb-1" title="New console"><i data-icon="plus" data-cls="h-4 w-4"></i></button>
+      </div>
+      <div id="toolbar" class="flex flex-none flex-wrap items-center gap-1.5 border-b border-line bg-panel px-3 py-2">
+        <button id="btn-run" class="btn btn-primary"><i data-icon="play" data-cls="h-3.5 w-3.5"></i>Run
+          <kbd id="run-key" class="ml-1 rounded bg-white/20 px-1.5 py-0.5 font-sans text-[10px]">Ctrl+Enter</kbd></button>
+        <button id="btn-run-all" class="btn" title="Run all statements in editor (Cmd/Ctrl+Shift+Enter)">Run All</button>
+        <button id="btn-explain" class="btn" title="EXPLAIN query plan (does not execute)">Explain</button>
+        <button id="btn-explain-analyze" class="btn" title="EXPLAIN ANALYZE (executes with runtime timing)">Explain Analyze</button>
+        <button id="btn-cancel" class="btn" disabled><i data-icon="stop" data-cls="h-3.5 w-3.5"></i>Cancel</button>
+        <span class="mx-0.5 h-4 w-px bg-line"></span>
+        <button id="btn-tx-begin" class="btn" title="Start manual transaction (BEGIN)">Tx: Auto</button>
+        <span id="tx-active-controls" class="hidden items-center gap-1">
+          <span id="tx-badge" class="rounded-md bg-amber-500/20 px-2 py-1 font-mono text-[10px] font-bold text-amber-600 dark:text-amber-400">IN TX</span>
+          <button id="btn-tx-commit" class="btn h-7 border-ok/40 text-ok hover:bg-ok/10" title="Commit open transaction">Commit</button>
+          <button id="btn-tx-rollback" class="btn h-7 border-err/40 text-err hover:bg-err/10" title="Rollback open transaction">Rollback</button>
+        </span>
+        <span class="mx-0.5 h-4 w-px bg-line"></span>
+        <button id="btn-format" class="btn" title="Format SQL (Cmd/Ctrl+Shift+F)">Format</button>
+        <button id="btn-save-console" class="btn" title="Save this console to Saved Consoles">Save Console</button>
+        <button id="btn-open-sql" class="btn" title="Open local .sql file">Open .sql</button>
+        <button id="btn-save-sql" class="btn" title="Save to local .sql file">Export .sql</button>
+        <button id="btn-star-sql" class="btn" title="Save as Favorite / Snippet"><i data-icon="star" data-cls="h-3.5 w-3.5"></i>Fav</button>
+        <span class="flex-1"></span>
+        <div class="relative flex items-center">
+          <i data-icon="search" data-cls="pointer-events-none absolute left-2 h-3 w-3 text-muted"></i>
+          <input id="grid-search" class="input h-7 w-36 py-0.5 pl-7 pr-2 text-xs" placeholder="Find in results…" />
+        </div>
+        <button id="btn-inspector-sql" class="btn" title="Toggle Row Inspector (Space)"><i data-icon="sidebar" data-cls="h-3.5 w-3.5"></i></button>
+        <select id="sel-export-sql" class="btn h-7 cursor-pointer pr-2 text-xs" disabled title="Export results">
+          <option value="">Export…</option>
+          <option value="csv">Export CSV</option>
+          <option value="json">Export JSON</option>
+          <option value="sql-insert">Export SQL INSERT</option>
+          <option value="markdown">Export Markdown</option>
+          <option value="tsv">Export TSV</option>
+        </select>
+      </div>
+      <div id="data-toolbar" class="hidden flex-none flex-wrap items-center gap-1.5 border-b border-line bg-panel px-3 py-2">
+        <span id="dt-label" class="max-w-[200px] truncate rounded-md bg-elevated px-2 py-1 font-mono text-[11px] font-medium text-ink"></span>
+        <div class="relative flex min-w-[180px] flex-1 items-center">
+          <span id="dt-filter-prefix" class="pointer-events-none absolute left-2.5 font-mono text-[11px] font-semibold text-muted">WHERE</span>
+          <input id="dt-filter" class="input h-8 py-1 pl-16 pr-7 font-mono text-xs" placeholder="filter expression (Enter to apply)…" />
+          <button id="dt-filter-clear" type="button" class="hidden absolute right-1.5 rounded p-0.5 text-muted hover:bg-elevated hover:text-ink" title="Clear filter"><i data-icon="x" data-cls="h-3 w-3"></i></button>
+        </div>
+        <button id="dt-filter-builder-btn" class="btn-icon border border-line" title="Visual Filter Builder"><i data-icon="filter" data-cls="h-3.5 w-3.5"></i></button>
+        <div class="flex flex-none items-center gap-1">
+          <button id="dt-add-row" class="btn-icon border border-line" title="Add new row"><i data-icon="plus" data-cls="h-3.5 w-3.5"></i></button>
+          <button id="dt-dup-row" class="btn-icon border border-line" title="Duplicate selected row"><i data-icon="copy" data-cls="h-3.5 w-3.5"></i></button>
+          <button id="dt-del-row" class="btn-icon border border-line hover:text-err" title="Mark selected row for deletion"><i data-icon="trash" data-cls="h-3.5 w-3.5"></i></button>
+        </div>
+        <div class="flex flex-none items-center gap-1">
+          <button id="dt-prev" class="btn-icon border border-line" title="Previous page" disabled><i data-icon="chevL" data-cls="h-3.5 w-3.5"></i></button>
+          <span id="dt-range" class="min-w-[68px] text-center font-mono text-[11px] text-muted">0 rows</span>
+          <button id="dt-next" class="btn-icon border border-line" title="Next page" disabled><i data-icon="chevR" data-cls="h-3.5 w-3.5"></i></button>
+          <select id="dt-limit" class="h-7 cursor-pointer rounded-md border border-line bg-panel px-1.5 font-mono text-[11px] text-ink outline-none hover:bg-elevated" title="Rows per page">
+            <option value="50">50</option>
+            <option value="100">100</option>
+            <option value="200" selected>200</option>
+            <option value="500">500</option>
+            <option value="1000">1000</option>
+          </select>
+        </div>
+        <div class="relative flex items-center">
+          <i data-icon="search" data-cls="pointer-events-none absolute left-2 h-3 w-3 text-muted"></i>
+          <input id="dt-grid-search" class="input h-7 w-28 py-0.5 pl-7 pr-2 text-xs" placeholder="Find…" />
+        </div>
+        <button id="dt-refresh" class="btn-icon border border-line" title="Reload table data"><i data-icon="refresh" data-cls="h-3.5 w-3.5"></i></button>
+        <button id="dt-inspector" class="btn-icon border border-line" title="Toggle Row Inspector (Space)"><i data-icon="sidebar" data-cls="h-3.5 w-3.5"></i></button>
+        <button id="dt-sql" class="btn" title="Open query in SQL console"><i data-icon="code" data-cls="h-3.5 w-3.5"></i>SQL</button>
+        <select id="sel-export-data" class="btn h-7 cursor-pointer pr-2 text-xs" disabled title="Export data">
+          <option value="">Export…</option>
+          <option value="csv">Export CSV</option>
+          <option value="json">Export JSON</option>
+          <option value="sql-insert">Export SQL INSERT</option>
+          <option value="markdown">Export Markdown</option>
+          <option value="tsv">Export TSV</option>
+        </select>
+      </div>
+      <div id="filter-builder-bar" class="hidden flex-none flex-col gap-2 border-b border-line bg-bg/70 px-3 py-2 text-xs">
+        <div id="fb-rows" class="space-y-1.5"></div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="fb-add" class="btn h-7 text-xs"><i data-icon="plus" data-cls="h-3 w-3"></i>Add Condition</button>
+          <span class="flex-1"></span>
+          <button type="button" id="fb-clear" class="btn h-7 text-xs">Clear</button>
+          <button type="button" id="fb-apply" class="btn btn-primary h-7 text-xs">Apply Filters</button>
+        </div>
+      </div>
+      <div id="pending-bar" class="hidden flex-none items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs">
+        <span id="pending-count" class="font-semibold text-amber-600 dark:text-amber-400">0 pending changes</span>
+        <span class="flex-1"></span>
+        <button id="btn-preview-sql" class="btn h-7 text-xs">Preview SQL</button>
+        <button id="btn-discard-changes" class="btn h-7 text-xs">Discard</button>
+        <button id="btn-commit-changes" class="btn btn-primary h-7 text-xs">Commit</button>
+      </div>
+      <div id="editor" class="h-[45%] min-h-[80px] bg-panel"></div>
+      <div id="splitter-h" class="h-1 flex-none cursor-row-resize bg-line transition hover:bg-accent/50"></div>
+      <div id="results-wrap" class="flex min-h-[60px] flex-1 overflow-hidden bg-panel">
+        <div id="results" class="min-w-0 flex-1 overflow-auto bg-panel"></div>
+        <aside id="inspector" class="hidden w-80 flex-none flex-col border-l border-line bg-bg/60">
+          <div class="flex h-9 flex-none items-center justify-between border-b border-line px-3">
+            <span id="insp-title" class="truncate text-xs font-semibold text-ink">Row Inspector</span>
+            <button id="insp-close" class="btn-icon h-6 w-6" title="Close Inspector"><i data-icon="x" data-cls="h-3.5 w-3.5"></i></button>
+          </div>
+          <div id="insp-body" class="flex-1 space-y-2.5 overflow-auto p-3 text-xs"></div>
+        </aside>
+      </div>
+      <div id="explain-bar" class="hidden flex-none items-center justify-between border-t border-line bg-bg/80 px-3 py-1.5">
+        <div class="flex items-center gap-1 rounded-lg bg-elevated p-0.5">
+          <button type="button" class="exp-tab" data-exp="raw" title="Raw Explain Results">
+            <i data-icon="table" data-cls="h-3.5 w-3.5"></i><span>Results</span>
+          </button>
+          <button type="button" class="exp-tab on" data-exp="summary" title="Plain English Summary">
+            <i data-icon="fileText" data-cls="h-3.5 w-3.5"></i><span>Plain English</span>
+          </button>
+          <button type="button" class="exp-tab" data-exp="optimizer" title="Intelligent Optimizer &amp; Index Suggestions">
+            <i data-icon="zap" data-cls="h-3.5 w-3.5"></i><span>Optimizer</span>
+            <span id="exp-opt-badge" class="hidden rounded-full bg-err px-1.5 py-0.2 font-mono text-[10px] font-bold text-white">0</span>
+          </button>
+          <button type="button" class="exp-tab" data-exp="graph" title="Visual Execution Plan Graph">
+            <i data-icon="gitBranch" data-cls="h-3.5 w-3.5"></i><span>Graph</span>
+          </button>
+        </div>
+        <span id="exp-mode-tag" class="font-mono text-[11px] text-muted"></span>
+      </div>
+      <div id="status-bar" class="flex h-7 flex-none items-center justify-between gap-3 border-t border-line bg-bg px-3 text-xs text-muted">
+        <div id="status" class="flex min-w-0 items-center gap-2 truncate">Ready</div>
+        <div id="calc-bar" class="hidden flex-none items-center gap-3 font-mono text-[11px] text-ink/80"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<dialog id="conn-dialog" class="m-auto w-[840px] max-w-[94vw] overflow-hidden rounded-2xl border border-line bg-panel p-0 text-ink shadow-soft backdrop:bg-black/50 backdrop:backdrop-blur-sm">
+  <div class="flex h-[600px] max-h-[86vh]">
+    <!-- Left pane: 10 most used databases -->
+    <aside class="flex w-64 flex-none flex-col border-r border-line bg-bg/70">
+      <div class="flex items-center justify-between border-b border-line px-4 py-3">
+        <span class="text-xs font-semibold uppercase tracking-wider text-muted">Data Sources</span>
+        <span id="db-count" class="rounded-full bg-elevated px-2 py-0.5 text-[11px] font-medium text-muted">10</span>
+      </div>
+      <div class="p-2.5">
+        <input id="db-search" class="input py-1.5 text-xs" placeholder="Filter databases or drivers…" />
+      </div>
+      <div id="db-list" class="flex-1 space-y-0.5 overflow-auto px-2 pb-3"></div>
+    </aside>
+
+    <!-- Right pane: Connection & Driver configuration -->
+    <section class="flex min-w-0 flex-1 flex-col bg-panel">
+      <div class="flex items-center justify-between border-b border-line px-5 py-3.5">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="dlg-badge" class="db-badge h-9 w-9 text-xs">PG</div>
+          <div class="min-w-0">
+            <h3 id="dlg-title" class="truncate text-sm font-semibold leading-tight">New connection</h3>
+            <p id="dlg-subtitle" class="truncate text-xs text-muted">PostgreSQL · Relational SQL</p>
+          </div>
+        </div>
+        <div id="dlg-tabs" class="flex rounded-lg bg-elevated p-0.5 text-xs">
+          <button type="button" class="dlg-tab on" data-pane="general">Connection</button>
+          <button type="button" class="dlg-tab" data-pane="ssh">SSH Tunnel</button>
+          <button type="button" class="dlg-tab" data-pane="driver">Driver</button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-auto p-5">
+        <!-- Connection (General) pane -->
+        <div id="pane-general">
+          <label class="field mb-4">
+            <span>Connection URL <em>optional, paste to autofill</em></span>
+            <div class="flex gap-2">
+              <input id="f-url" class="input flex-1" placeholder="postgresql://user:password@localhost:5432/postgres?sslmode=require" />
+              <button type="button" id="btn-copy-conn-url" class="btn flex-none" title="Copy sanitized connection URL (without password)"><i data-icon="copy" data-cls="h-3.5 w-3.5"></i>Copy URL</button>
+            </div>
+          </label>
+
+          <div class="grid grid-cols-2 gap-3.5">
+            <label class="field col-span-2">
+              <span>Name</span>
+              <input id="f-name" class="input" placeholder="My database" />
+            </label>
+
+            <div id="wrap-file" class="field col-span-2 hidden">
+              <span id="lbl-file">Database file</span>
+              <div class="flex gap-2">
+                <input id="f-filePath" class="input flex-1" placeholder="/path/to/database.sqlite or :memory:" />
+                <button type="button" id="btn-pick-file" class="btn flex-none">Browse…</button>
+              </div>
+            </div>
+
+            <label id="wrap-host" class="field">
+              <span id="lbl-host">Host</span>
+              <input id="f-host" class="input" value="localhost" />
+            </label>
+
+            <label id="wrap-port" class="field">
+              <span id="lbl-port">Port</span>
+              <input id="f-port" class="input" value="5432" />
+            </label>
+
+            <label id="wrap-warehouse" class="field hidden">
+              <span id="lbl-warehouse">Warehouse</span>
+              <input id="f-warehouse" class="input" placeholder="COMPUTE_WH" />
+            </label>
+
+            <label id="wrap-database" class="field">
+              <span id="lbl-database">Database</span>
+              <input id="f-database" class="input" value="postgres" />
+            </label>
+
+            <label id="wrap-schema" class="field hidden">
+              <span id="lbl-schema">Schema</span>
+              <input id="f-schema" class="input" placeholder="PUBLIC" />
+            </label>
+
+            <label id="wrap-user" class="field">
+              <span id="lbl-user">User</span>
+              <input id="f-user" class="input" value="postgres" />
+            </label>
+
+            <label id="wrap-password" class="field">
+              <span id="lbl-password">Password</span>
+              <input id="f-password" type="password" class="input" placeholder="(unchanged if blank when editing)" autocomplete="off" />
+            </label>
+
+            <label id="wrap-password-mode" class="field">
+              <span>Password storage</span>
+              <select id="f-passwordMode" class="input cursor-pointer">
+                <option value="keychain">OS Keychain (Encrypted)</option>
+                <option value="session">This session only (RAM)</option>
+                <option value="ask">Ask every time</option>
+              </select>
+            </label>
+
+            <div id="sec-status" class="col-span-2 flex items-center gap-2 rounded-lg border border-line bg-bg/70 px-3 py-2 text-[11px] text-muted">
+              <i data-icon="shield" data-cls="h-3.5 w-3.5 flex-none text-ok"></i>
+              <span id="sec-status-text" class="truncate">Checking OS Keychain security…</span>
+            </div>
+
+            <label id="wrap-ssl" class="field">
+              <span id="lbl-ssl">SSL / TLS Mode</span>
+              <select id="f-sslMode" class="input cursor-pointer">
+                <option value="disable">Disabled</option>
+                <option value="verify-full">Verify Full (Strict CA + Hostname)</option>
+                <option value="verify-ca">Verify CA (Validate Cert Chain)</option>
+                <option value="require">Require (Encrypt, Skip Cert Check)</option>
+              </select>
+            </label>
+
+            <label class="flex items-center gap-2 self-end pb-2 text-xs font-medium text-ink">
+              <input id="f-readOnly" type="checkbox" class="h-4 w-4 rounded accent-amber-500" />
+              <span>Read-Only mode (client + server enforced)</span>
+            </label>
+
+            <div id="wrap-ssl-certs" class="col-span-2 hidden space-y-2.5 rounded-xl border border-line bg-bg/60 p-3">
+              <div class="flex items-center justify-between text-[11px] font-medium text-muted">
+                <span>TLS / mTLS Certificates <em>optional</em></span>
+                <span id="ssl-mode-hint" class="text-[10px]"></span>
+              </div>
+              <div class="grid grid-cols-1 gap-2">
+                <div class="flex items-center gap-2">
+                  <input id="f-sslCaPath" class="input flex-1 py-1 font-mono text-[11px]" placeholder="Root CA certificate (.pem / .crt)" />
+                  <button type="button" id="btn-pick-ssl-ca" class="btn h-7 flex-none text-[11px]">CA…</button>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input id="f-sslCertPath" class="input flex-1 py-1 font-mono text-[11px]" placeholder="Client certificate for mTLS (.pem / .crt)" />
+                  <button type="button" id="btn-pick-ssl-cert" class="btn h-7 flex-none text-[11px]">Cert…</button>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input id="f-sslKeyPath" class="input flex-1 py-1 font-mono text-[11px]" placeholder="Client private key for mTLS (.key / .pem)" />
+                  <button type="button" id="btn-pick-ssl-key" class="btn h-7 flex-none text-[11px]">Key…</button>
+                </div>
+              </div>
+            </div>
+
+            <label class="field">
+              <span>Environment tag</span>
+              <select id="f-environment" class="input cursor-pointer">
+                <option value="">None</option>
+                <option value="local">Local</option>
+                <option value="dev">Development</option>
+                <option value="staging">Staging</option>
+                <option value="prod">Production</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Accent color</span>
+              <div class="flex items-center gap-2">
+                <input id="f-color" type="color" value="#4f46e5" class="h-9 w-11 cursor-pointer rounded-lg border border-line bg-panel p-1" />
+                <button type="button" id="btn-clear-color" class="btn h-9 text-xs">Auto</button>
+              </div>
+            </label>
+          </div>
+
+          <!-- Compact driver status strip (DataGrip-style) -->
+          <div id="drv-strip" class="mt-4 flex items-center justify-between gap-3 rounded-xl border border-line bg-bg/70 px-3.5 py-2.5 text-xs">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-medium text-ink">Driver:</span>
+                <span id="drv-strip-name" class="truncate text-ink/90">node-postgres</span>
+                <code id="drv-strip-pkg" class="rounded bg-elevated px-1.5 py-0.5 font-mono text-[11px] text-muted">pg</code>
+              </div>
+            </div>
+            <div class="flex flex-none items-center gap-2">
+              <span id="drv-strip-status" class="drv-pill ok">Installed</span>
+              <button type="button" id="btn-view-driver" class="text-[11px] font-medium text-accent hover:underline">Details</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SSH Tunnel pane -->
+        <div id="pane-ssh" class="hidden space-y-4">
+          <label class="flex items-center gap-2.5 rounded-xl border border-line bg-bg/60 px-4 py-3 text-xs font-medium text-ink">
+            <input id="f-sshEnabled" type="checkbox" class="h-4 w-4 rounded accent-indigo-500" />
+            <span>Connect through an SSH bastion / jump host</span>
+          </label>
+          <div id="ssh-fields" class="grid grid-cols-2 gap-3.5">
+            <label class="field">
+              <span>SSH Host</span>
+              <input id="f-sshHost" class="input" placeholder="bastion.example.com" />
+            </label>
+            <label class="field">
+              <span>SSH Port</span>
+              <input id="f-sshPort" class="input" value="22" placeholder="22" />
+            </label>
+            <label class="field">
+              <span>SSH Username</span>
+              <input id="f-sshUser" class="input" placeholder="ubuntu" />
+            </label>
+            <label class="field">
+              <span>Authentication</span>
+              <select id="f-sshAuthType" class="input cursor-pointer">
+                <option value="key">Private Key (.pem / id_ed25519)</option>
+                <option value="password">Password</option>
+              </select>
+            </label>
+            <div id="wrap-ssh-key" class="field col-span-2">
+              <span>Private Key File</span>
+              <div class="flex gap-2">
+                <input id="f-sshKeyPath" class="input flex-1 font-mono text-xs" placeholder="~/.ssh/id_ed25519" />
+                <button type="button" id="btn-pick-ssh-key" class="btn flex-none">Browse…</button>
+              </div>
+            </div>
+            <label id="wrap-ssh-passphrase" class="field col-span-2">
+              <span>Key Passphrase <em>optional · stored in OS Keychain</em></span>
+              <input id="f-sshPassphrase" type="password" class="input" autocomplete="off" placeholder="(unchanged if blank when editing)" />
+            </label>
+            <label id="wrap-ssh-password" class="field col-span-2 hidden">
+              <span>SSH Password <em>stored in OS Keychain</em></span>
+              <input id="f-sshPassword" type="password" class="input" autocomplete="off" placeholder="(unchanged if blank when editing)" />
+            </label>
+          </div>
+          <p class="text-[11px] text-muted">Native loopback-only tunnel (<code>127.0.0.1</code>) with keepalive heartbeats and automatic teardown on disconnect.</p>
+        </div>
+
+        <!-- Driver details pane -->
+        <div id="pane-driver" class="hidden space-y-4">
+          <div class="rounded-xl border border-line bg-bg/60 p-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="text-xs font-medium text-muted">Driver Package</div>
+                <div id="drv-name" class="mt-0.5 text-sm font-semibold text-ink">node-postgres</div>
+                <div class="mt-1 flex items-center gap-2">
+                  <code id="drv-pkg" class="rounded bg-elevated px-2 py-0.5 font-mono text-xs text-ink">pg</code>
+                  <span id="drv-version" class="text-xs text-muted"></span>
+                </div>
+              </div>
+              <span id="drv-status" class="drv-pill ok">Installed</span>
+            </div>
+
+            <div class="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-3 text-xs">
+              <div>
+                <div class="text-muted">Default Port</div>
+                <div id="drv-port" class="mt-0.5 font-mono font-medium text-ink">5432</div>
+              </div>
+              <div>
+                <div class="text-muted">URL Schemes</div>
+                <div id="drv-schemes" class="mt-0.5 font-mono font-medium text-ink">postgresql://, postgres://</div>
+              </div>
+              <div>
+                <div class="text-muted">Category</div>
+                <div id="drv-category" class="mt-0.5 font-medium text-ink">Relational SQL</div>
+              </div>
+              <div>
+                <div class="text-muted">Query Dialect</div>
+                <div id="drv-dialect" class="mt-0.5 font-mono uppercase text-ink">SQL</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-line bg-bg/60 p-4">
+            <div class="text-xs font-medium text-muted">Install Command</div>
+            <div class="mt-2 flex items-center gap-2">
+              <code id="drv-install" class="flex-1 rounded-lg border border-line bg-panel px-3 py-2 font-mono text-xs text-ink">npm install pg</code>
+              <button type="button" id="btn-copy-install" class="btn flex-none">Copy</button>
+            </div>
+            <p class="mt-2 text-[11px] text-muted">Run this command in your project directory if the driver is not installed, then restart Tantu.</p>
+          </div>
+
+          <div class="rounded-xl border border-line bg-bg/60 p-4">
+            <div class="text-xs font-medium text-muted">Capabilities</div>
+            <div id="drv-caps" class="mt-2 flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex-none border-t border-line bg-panel px-5 py-3.5">
+        <div id="dlg-msg" class="mb-2 min-h-[18px] text-xs"></div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="dlg-test" class="btn">Test connection</button>
+          <button type="button" id="dlg-save-copy" class="btn hidden" title="Save these settings as a new copy without modifying the original"><i data-icon="copy" data-cls="h-3.5 w-3.5"></i>Save as Copy</button>
+          <span class="flex-1"></span>
+          <button type="button" id="dlg-cancel" class="btn">Cancel</button>
+          <button type="button" id="dlg-save" class="btn btn-primary">Save</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</dialog>
+
+<dialog id="pw-dialog" class="m-auto w-[400px] max-w-[92vw] overflow-hidden rounded-2xl border border-line bg-panel p-0 text-ink shadow-soft backdrop:bg-black/50 backdrop:backdrop-blur-sm">
+  <form id="pw-form" class="flex flex-col">
+    <div class="flex items-center gap-2.5 border-b border-line px-5 py-3.5">
+      <i data-icon="lock" data-cls="h-4 w-4 text-accent"></i>
+      <div class="min-w-0">
+        <h3 id="pw-title" class="truncate text-sm font-semibold leading-tight">Enter password</h3>
+        <p id="pw-sub" class="truncate text-xs text-muted"></p>
+      </div>
+    </div>
+    <div class="space-y-3 p-5">
+      <label class="field">
+        <span>Password</span>
+        <input id="pw-input" type="password" class="input" autocomplete="off" placeholder="Database password" />
+      </label>
+      <p id="pw-hint" class="text-[11px] text-muted"></p>
+    </div>
+    <div class="flex items-center justify-end gap-2 border-t border-line bg-panel px-5 py-3">
+      <button type="button" id="pw-cancel" class="btn">Cancel</button>
+      <button type="submit" id="pw-submit" class="btn btn-primary">Connect</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="ctx-menu" class="ctx-menu hidden" role="menu"></div>
+<div id="toasts" class="pointer-events-none fixed bottom-10 right-4 z-50 flex max-w-md flex-col gap-2"></div>
+
+<!-- Reusable Input Dialog (Electron does not support window.prompt) -->
+<dialog id="input-dialog" class="m-auto w-[420px] max-w-[92vw] overflow-hidden rounded-2xl border border-line bg-panel p-0 text-ink shadow-soft backdrop:bg-black/45 backdrop:backdrop-blur-sm">
+  <form id="input-form" class="flex flex-col">
+    <div class="flex items-center justify-between border-b border-line px-5 py-3.5">
+      <h3 id="input-title" class="truncate text-sm font-semibold">Input</h3>
+      <button type="button" id="input-close" class="btn-icon h-7 w-7"><i data-icon="x" data-cls="h-4 w-4"></i></button>
+    </div>
+    <div id="input-fields" class="space-y-3.5 p-5"></div>
+    <div class="flex items-center justify-end gap-2 border-t border-line bg-panel px-5 py-3">
+      <button type="button" id="input-cancel" class="btn">Cancel</button>
+      <button type="submit" id="input-submit" class="btn btn-primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Quick Switcher / Search Everywhere (Cmd/Ctrl+P) -->
+<dialog id="quick-dialog" class="m-auto mt-[12vh] w-[560px] max-w-[92vw] overflow-hidden rounded-2xl border border-line bg-panel p-0 text-ink shadow-soft backdrop:bg-black/45 backdrop:backdrop-blur-sm">
+  <div class="flex items-center gap-2.5 border-b border-line px-4 py-3">
+    <i data-icon="search" data-cls="h-4 w-4 text-muted"></i>
+    <input id="quick-input" class="w-full bg-transparent text-sm text-ink outline-none placeholder:text-muted/60" placeholder="Jump to table, view, connection, favorite, or command…" autocomplete="off" />
+    <kbd class="kbd">Esc</kbd>
+  </div>
+  <div id="quick-list" class="max-h-[52vh] overflow-auto p-1.5"></div>
+</dialog>
+
+<!-- Activity, Locks & Storage Monitor Dialog -->
+<dialog id="activity-dialog" class="m-auto w-[860px] max-w-[95vw] overflow-hidden rounded-2xl border border-line bg-panel p-0 text-ink shadow-soft backdrop:bg-black/45 backdrop:backdrop-blur-sm">
+  <div class="flex items-center justify-between border-b border-line px-6 py-4">
+    <div class="flex items-center gap-2.5">
+      <i data-icon="activity" data-cls="h-4 w-4 text-accent"></i>
+      <h3 class="text-sm font-semibold">Live Activity, Locks &amp; Storage</h3>
+      <span id="act-conn-label" class="rounded bg-elevated px-2 py-0.5 font-mono text-[11px] text-muted"></span>
+    </div>
+    <div class="flex items-center gap-2">
+      <div id="act-tabs" class="flex rounded-lg bg-elevated p-0.5 text-xs">
+        <button type="button" class="dlg-tab on" data-act-tab="sessions">Sessions</button>
+        <button type="button" class="dlg-tab" data-act-tab="locks">Locks</button>
+        <button type="button" class="dlg-tab" data-act-tab="storage">Table Sizes</button>
+      </div>
+      <button id="act-refresh" class="btn h-8 text-xs"><i data-icon="refresh" data-cls="h-3.5 w-3.5"></i>Refresh</button>
+      <button id="act-close" class="btn-icon h-8 w-8"><i data-icon="x" data-cls="h-4 w-4"></i></button>
+    </div>
+  </div>
+  <div id="act-body" class="max-h-[65vh] overflow-auto bg-bg/40 p-5"></div>
+</dialog>
+
+<!-- CSV / JSON Import Wizard Dialog -->
+<dialog id="import-dialog" class="m-auto w-[720px] max-w-[94vw] overflow-hidden rounded-2xl border border-line bg-panel p-0 text-ink shadow-soft backdrop:bg-black/45 backdrop:backdrop-blur-sm">
+  <div class="flex items-center justify-between border-b border-line px-6 py-4">
+    <div class="flex items-center gap-2.5">
+      <i data-icon="upload" data-cls="h-4 w-4 text-accent"></i>
+      <h3 class="text-sm font-semibold">Import CSV / JSON into Table</h3>
+    </div>
+    <button id="imp-close" class="btn-icon h-8 w-8"><i data-icon="x" data-cls="h-4 w-4"></i></button>
+  </div>
+  <div class="space-y-4 p-6 text-xs">
+    <div class="flex items-center gap-3">
+      <button type="button" id="imp-pick" class="btn btn-primary"><i data-icon="upload" data-cls="h-3.5 w-3.5"></i>Choose CSV or JSON File…</button>
+      <span id="imp-file-info" class="truncate text-muted">No file selected</span>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <label class="field">
+        <span>Target Table Name</span>
+        <input id="imp-table" class="input font-mono text-xs" placeholder="e.g. imported_users" />
+      </label>
+      <label class="flex items-center gap-2 self-end pb-2 text-xs font-medium text-ink">
+        <input id="imp-create" type="checkbox" class="h-4 w-4 rounded accent-indigo-500" />
+        <span>Create new table if it doesn't exist</span>
+      </label>
+    </div>
+    <div id="imp-preview" class="max-h-60 overflow-auto rounded-xl border border-line bg-bg/60 p-3 text-muted">Select a CSV or JSON file to preview columns and rows.</div>
+    <div id="imp-msg" class="min-h-[16px] text-xs"></div>
+  </div>
+  <div class="flex items-center justify-end gap-2 border-t border-line px-6 py-3.5">
+    <button type="button" id="imp-cancel" class="btn">Cancel</button>
+    <button type="button" id="imp-run" class="btn btn-primary" disabled>Import Rows</button>
+  </div>
+</dialog>
+
+<!-- Schema Diff & Result Diff Dialog -->
+<dialog id="diff-dialog" class="m-auto w-[880px] max-w-[95vw] overflow-hidden rounded-2xl border border-line bg-panel p-0 text-ink shadow-soft backdrop:bg-black/45 backdrop:backdrop-blur-sm">
+  <div class="flex items-center justify-between border-b border-line px-6 py-4">
+    <div class="flex items-center gap-2.5">
+      <i data-icon="diff" data-cls="h-4 w-4 text-accent"></i>
+      <h3 class="text-sm font-semibold">Schema Diff &amp; Result Diff</h3>
+    </div>
+    <div class="flex items-center gap-2">
+      <div id="diff-tabs" class="flex rounded-lg bg-elevated p-0.5 text-xs">
+        <button type="button" class="dlg-tab on" data-diff-tab="schema">Schema Diff</button>
+        <button type="button" class="dlg-tab" data-diff-tab="results">Result Set Diff</button>
+      </div>
+      <button id="diff-close" class="btn-icon h-8 w-8"><i data-icon="x" data-cls="h-4 w-4"></i></button>
+    </div>
+  </div>
+  <div class="space-y-4 p-5 text-xs">
+    <div id="diff-schema-controls" class="flex flex-wrap items-end gap-3">
+      <label class="field flex-1 min-w-[200px]">
+        <span>Source Schema (A)</span>
+        <select id="diff-schema-a" class="input cursor-pointer text-xs"></select>
+      </label>
+      <label class="field flex-1 min-w-[200px]">
+        <span>Target Schema (B)</span>
+        <select id="diff-schema-b" class="input cursor-pointer text-xs"></select>
+      </label>
+      <button type="button" id="diff-run-schema" class="btn btn-primary h-9">Compare Schemas</button>
+    </div>
+    <div id="diff-results-controls" class="hidden flex-wrap items-end gap-3">
+      <label class="field flex-1 min-w-[200px]">
+        <span>Result Tab A</span>
+        <select id="diff-tab-a" class="input cursor-pointer text-xs"></select>
+      </label>
+      <label class="field flex-1 min-w-[200px]">
+        <span>Result Tab B</span>
+        <select id="diff-tab-b" class="input cursor-pointer text-xs"></select>
+      </label>
+      <button type="button" id="diff-run-results" class="btn btn-primary h-9">Compare Results</button>
+    </div>
+    <div id="diff-output" class="max-h-[55vh] overflow-auto rounded-xl border border-line bg-bg/50 p-4 text-muted">Choose two schemas or result tabs and click Compare.</div>
+  </div>
+</dialog>
+
+<!-- Saved Consoles Dialog -->
+<dialog id="consoles-dialog" class="m-auto w-[760px] max-w-[94vw] overflow-hidden rounded-2xl border border-line bg-panel p-0 text-ink shadow-soft backdrop:bg-black/45 backdrop:backdrop-blur-sm">
+  <div class="flex items-center justify-between border-b border-line px-6 py-4">
+    <div class="flex items-center gap-2.5">
+      <i data-icon="code" data-cls="h-4 w-4 text-accent"></i>
+      <h3 class="text-sm font-semibold">Saved Consoles</h3>
+    </div>
+    <div class="flex items-center gap-2">
+      <input id="consoles-search" class="input h-8 w-56 py-1 text-xs" placeholder="Filter saved consoles…" />
+      <button id="consoles-close" class="btn-icon h-8 w-8"><i data-icon="x" data-cls="h-4 w-4"></i></button>
+    </div>
+  </div>
+  <div id="consoles-list" class="max-h-[60vh] space-y-3 overflow-auto bg-bg/40 p-5"></div>
+  <div id="consoles-footer" class="flex items-center justify-between border-t border-line bg-panel px-6 py-3 text-xs text-muted">
+    <span id="consoles-page-info">0 saved consoles</span>
+    <div class="flex items-center gap-1.5">
+      <button id="consoles-prev" class="btn h-7 px-2.5 text-xs" disabled><i data-icon="chevL" data-cls="h-3.5 w-3.5"></i>Prev</button>
+      <button id="consoles-next" class="btn h-7 px-2.5 text-xs" disabled>Next<i data-icon="chevR" data-cls="h-3.5 w-3.5"></i></button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Query History Dialog -->
+<dialog id="history-dialog" class="m-auto w-[760px] max-w-[94vw] overflow-hidden rounded-2xl border border-line bg-panel p-0 text-ink shadow-soft backdrop:bg-black/45 backdrop:backdrop-blur-sm">
+  <div class="flex items-center justify-between border-b border-line px-6 py-4">
+    <div class="flex items-center gap-2.5">
+      <i data-icon="clock" data-cls="h-4 w-4 text-accent"></i>
+      <h3 class="text-sm font-semibold">Query History</h3>
+    </div>
+    <div class="flex items-center gap-2">
+      <input id="history-search" class="input h-8 w-56 py-1 text-xs" placeholder="Filter history…" />
+      <button id="history-clear" class="btn h-8 text-xs hover:text-err">Clear</button>
+      <button id="history-close" class="btn-icon h-8 w-8"><i data-icon="x" data-cls="h-4 w-4"></i></button>
+    </div>
+  </div>
+  <div id="history-list" class="max-h-[60vh] space-y-3 overflow-auto bg-bg/40 p-5"></div>
+  <div id="history-footer" class="flex items-center justify-between border-t border-line bg-panel px-6 py-3 text-xs text-muted">
+    <span id="history-page-info">0 queries</span>
+    <div class="flex items-center gap-1.5">
+      <button id="history-prev" class="btn h-7 px-2.5 text-xs" disabled><i data-icon="chevL" data-cls="h-3.5 w-3.5"></i>Prev</button>
+      <button id="history-next" class="btn h-7 px-2.5 text-xs" disabled>Next<i data-icon="chevR" data-cls="h-3.5 w-3.5"></i></button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Saved Favorites & Snippets Dialog -->
+<dialog id="favorites-dialog" class="m-auto w-[760px] max-w-[94vw] overflow-hidden rounded-2xl border border-line bg-panel p-0 text-ink shadow-soft backdrop:bg-black/45 backdrop:backdrop-blur-sm">
+  <div class="flex items-center justify-between border-b border-line px-6 py-4">
+    <div class="flex items-center gap-2.5">
+      <i data-icon="star" data-cls="h-4 w-4 text-amber-500"></i>
+      <h3 class="text-sm font-semibold">Saved Favorites &amp; SQL Snippets</h3>
+    </div>
+    <div class="flex items-center gap-2">
+      <input id="fav-search" class="input h-8 w-56 py-1 text-xs" placeholder="Filter favorites…" />
+      <button id="fav-close" class="btn-icon h-8 w-8"><i data-icon="x" data-cls="h-4 w-4"></i></button>
+    </div>
+  </div>
+  <div id="fav-list" class="max-h-[60vh] space-y-3 overflow-auto bg-bg/40 p-5"></div>
+  <div id="fav-footer" class="flex items-center justify-between border-t border-line bg-panel px-6 py-3 text-xs text-muted">
+    <span id="fav-page-info">0 favorites</span>
+    <div class="flex items-center gap-1.5">
+      <button id="fav-prev" class="btn h-7 px-2.5 text-xs" disabled><i data-icon="chevL" data-cls="h-3.5 w-3.5"></i>Prev</button>
+      <button id="fav-next" class="btn h-7 px-2.5 text-xs" disabled>Next<i data-icon="chevR" data-cls="h-3.5 w-3.5"></i></button>
+    </div>
+  </div>
+</dialog>
+
+<!-- SQL Code Review / Preview Dialog (for staged grid changes) -->
+<dialog id="review-dialog" class="m-auto w-[680px] max-w-[94vw] overflow-hidden rounded-2xl border border-line bg-panel p-0 text-ink shadow-soft backdrop:bg-black/45 backdrop:backdrop-blur-sm">
+  <div class="flex items-center justify-between border-b border-line px-5 py-3.5">
+    <h3 class="text-sm font-semibold">Review Generated SQL Changes</h3>
+    <button id="review-close" class="btn-icon h-7 w-7"><i data-icon="x" data-cls="h-4 w-4"></i></button>
+  </div>
+  <div class="p-4">
+    <pre id="review-sql" class="max-h-[52vh] overflow-auto rounded-xl border border-line bg-bg p-3.5 font-mono text-xs text-ink"></pre>
+  </div>
+  <div class="flex items-center justify-end gap-2 border-t border-line px-5 py-3">
+    <button id="review-copy" class="btn">Copy SQL</button>
+    <button id="review-cancel" class="btn">Close</button>
+    <button id="review-commit" class="btn btn-primary">Commit Changes</button>
+  </div>
+</dialog>
+
+<script src="../../node_modules/monaco-editor/min/vs/loader.js"></script>
+<script src="features.js"></script>
+<script src="renderer.js"></script>
+</body>
+</html>

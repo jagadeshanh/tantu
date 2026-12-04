@@ -1,0 +1,49 @@
+{
+  "name": "tantu",
+  "productName": "Tantu",
+  "version": "1.0.0",
+  "description": "Tantu — an open-source, DataGrip-style database client built with Electron and Tailwind",
+  "author": "Tantu Contributors",
+  "homepage": "https://github.com/jagadeshanh/tantu",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jagadeshanh/tantu.git"
+  },
+  "license": "MIT",
+  "main": "src/main/main.js",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i src/renderer/input.css -o src/renderer/tailwind.css --minify",
+    "watch:css": "tailwindcss -c tailwind.config.js -i src/renderer/input.css -o src/renderer/tailwind.css --watch",
+    "dev": "node scripts/dev.js",
+    "start": "npm run build:css && electron .",
+    "pack": "npm run build:css && electron-builder --dir",
+    "dist": "npm run build:css && electron-builder",
+    "dist:mac": "npm run build:css && electron-builder --mac dmg zip",
+    "dist:mas": "npm run build:css && electron-builder --mac mas",
+    "dist:win": "npm run build:css && electron-builder --win nsis zip",
+    "dist:appx": "npm run build:css && electron-builder --win appx",
+    "dist:linux": "npm run build:css && electron-builder --linux AppImage deb rpm"
+  },
+  "dependencies": {
+    "@clickhouse/client": "^1.25.0",
+    "better-sqlite3": "^13.2.0",
+    "ioredis": "^6.1.0",
+    "monaco-editor": "^0.52.0",
+    "mongodb": "^7.9.1",
+    "mssql": "^12.8.3",
+    "mysql2": "^3.26.0",
+    "oracledb": "^26.1.0",
+    "pg": "^8.13.0",
+    "snowflake-sdk": "^3.4.1",
+    "ssh2": "^1.17.0"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8",
+    "tailwindcss": "^3.4.17"
+  },
+  "allowScripts": {
+    "electron@33.4.11": true,
+    "fsevents@2.3.3": true
+  }
+}

@@ -1,0 +1,100 @@
+appId: app.tantu.desktop
+productName: Tantu
+copyright: Copyright © 2026 Tantu Contributors
+
+directories:
+  buildResources: build
+  output: dist
+
+asar: true
+npmRebuild: true
+asarUnpack:
+  - "node_modules/better-sqlite3/**"
+  - "node_modules/ssh2/**"
+  - "node_modules/cpu-features/**"
+  - "node_modules/oracledb/**"
+
+files:
+  - "package.json"
+  - "src/**/*"
+  - "!src/renderer/input.css"
+  - "node_modules/**/*"
+  - "!node_modules/monaco-editor/dev/**"
+  - "!node_modules/monaco-editor/esm/**"
+  - "!node_modules/monaco-editor/min-maps/**"
+  - "!node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}"
+  - "!node_modules/*/{test,__tests__,tests,powered-test,example,examples}"
+  - "!**/*.map"
+
+mac:
+  category: public.app-category.developer-tools
+  icon: build/icon.png
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+    - target: zip
+      arch:
+        - arm64
+        - x64
+
+mas:
+  category: public.app-category.developer-tools
+  icon: build/icon.png
+  hardenedRuntime: false
+  entitlements: build/entitlements.mas.plist
+  entitlementsInherit: build/entitlements.mas.inherit.plist
+  # provisioningProfile: build/Tantu_Mac_App_Store.provisionprofile
+
+dmg:
+  title: "Tantu ${version}"
+  contents:
+    - x: 140
+      y: 220
+    - x: 410
+      y: 220
+      type: link
+      path: /Applications
+
+win:
+  icon: build/icon.png
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: zip
+      arch:
+        - x64
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+
+appx:
+  applicationId: Tantu.Desktop
+  identityName: Tantu.Desktop
+  displayName: Tantu
+  publisherDisplayName: Tantu
+  # publisher: "CN=YOUR-MICROSOFT-PARTNER-CENTER-PUBLISHER-ID"
+  backgroundColor: "#4f46e5"
+
+linux:
+  category: Development
+  icon: build/icon.png
+  target:
+    - AppImage
+    - deb
+    - rpm
+  maintainer: Tantu Contributors
+
+publish:
+  provider: github
+  releaseType: release
