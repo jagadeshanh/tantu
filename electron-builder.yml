@@ -95,6 +95,12 @@ linux:
     - rpm
   maintainer: Tantu Contributors
 
+rpm:
+  # Ubuntu 26.04 ships RPM 6; fpm needs the RPM 4 build layout.
+  fpm:
+    - --rpm-rpmbuild-define
+    - _rpmformat 4
+
 publish:
   provider: github
   releaseType: release
