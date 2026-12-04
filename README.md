@@ -2,12 +2,6 @@
 
 An open-source (MIT), DataGrip-style database client built with Electron and Tailwind CSS. Supports 10 major databases out of the box (PostgreSQL, MySQL, MariaDB, SQLite, SQL Server, Oracle Database, MongoDB, Redis, ClickHouse, and Snowflake).
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="dark.png" />
-  <source media="(prefers-color-scheme: light)" srcset="light.png" />
-  <img alt="Tantu Database Client" src="dark.png" />
-</picture>
-
 ## Screenshots
 
 ### Dark Theme
@@ -16,8 +10,23 @@ An open-source (MIT), DataGrip-style database client built with Electron and Tai
 ### Light Theme
 ![Tantu Light Theme](light.png)
 
-## Run
+## Installation
+
+### Download Prebuilt Installers
+Download the latest release for your OS from [GitHub Releases](https://github.com/jagadeshanh/tantu/releases/latest):
+
+- **macOS** (Apple Silicon & Intel): Download `Tantu-<version>-arm64.dmg` (M1/M2/M3/M4) or `Tantu-<version>-x64.dmg` (Intel), open the DMG, and drag **Tantu** to **Applications**.
+  - *First launch on unsigned builds*: if macOS Gatekeeper shows a warning, right-click **Tantu.app → Open**, or run:
+    ```bash
+    xattr -cr /Applications/Tantu.app
+    ```
+- **Windows**: Download and run `Tantu Setup <version>.exe` (or extract the portable `.zip`).
+- **Linux**: Download `.AppImage` (`chmod +x Tantu-*.AppImage && ./Tantu-*.AppImage`), `.deb` (`sudo dpkg -i tantu_*.deb`), or `.rpm` (`sudo rpm -i tantu-*.rpm`).
+
+### Run from Source
 ```bash
+git clone https://github.com/jagadeshanh/tantu.git
+cd tantu
 npm install
 npm start
 ```
