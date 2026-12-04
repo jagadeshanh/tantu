@@ -2,6 +2,20 @@
 
 An open-source (MIT), DataGrip-style database client built with Electron and Tailwind CSS. Supports 10 major databases out of the box (PostgreSQL, MySQL, MariaDB, SQLite, SQL Server, Oracle Database, MongoDB, Redis, ClickHouse, and Snowflake).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="light.png" />
+  <img alt="Tantu Database Client" src="dark.png" />
+</picture>
+
+## Screenshots
+
+### Dark Theme
+![Tantu Dark Theme](dark.png)
+
+### Light Theme
+![Tantu Light Theme](light.png)
+
 ## Run
 ```bash
 npm install
