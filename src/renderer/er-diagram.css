@@ -1,0 +1,19 @@
+#er-dialog { width:96vw; max-width:96vw; height:90vh; max-height:90vh; margin:auto; padding:0; overflow:hidden; border:1px solid rgb(var(--c-line)); border-radius:16px; color:rgb(var(--c-ink)); background:rgb(var(--c-panel)); box-shadow:0 24px 80px #0004; }
+#er-dialog::backdrop { background:#0008; }
+.er-shell { display:flex; flex-direction:column; height:100%; min-height:0; }
+.er-header { display:flex; justify-content:space-between; align-items:center; padding:18px 22px; border-bottom:1px solid rgb(var(--c-line)); }
+.er-header h2 { font-size:17px; font-weight:700; line-height:1.3; }
+.er-header p { color:rgb(var(--c-muted)); font-size:12px; margin-top:3px; }
+.er-toolbar { display:flex; align-items:end; gap:12px; padding:12px 22px; flex-wrap:wrap; }
+.er-toolbar label { display:flex; flex-direction:column; gap:5px; color:rgb(var(--c-muted)); font-size:11px; font-weight:600; }
+.er-toolbar label:nth-child(1) { width:180px; }.er-toolbar label:nth-child(2) { width:220px; }.er-toolbar label:nth-child(3) { width:260px; }
+.er-toolbar .input { height:35px; font-size:12px; font-weight:400; }.er-toolbar .btn { height:35px; }
+.er-subbar { display:flex; justify-content:space-between; gap:12px; padding:9px 22px; color:rgb(var(--c-muted)); font-size:11px; border-block:1px solid rgb(var(--c-line)); background:rgb(var(--c-elevated) / .4); }
+.er-body { display:flex; flex:1; min-height:0; }
+#er-scroll { position:relative; min-width:0; flex:1; overflow:auto; background-color:rgb(var(--c-bg)); background-image:radial-gradient(rgb(var(--c-line)) 1px,transparent 1px); background-size:20px 20px; }
+#er-canvas { position:sticky; top:0; left:0; display:block; }
+#er-empty { position:absolute; top:48%; left:50%; transform:translate(-50%,-50%); color:rgb(var(--c-muted)); font-size:13px; text-align:center; pointer-events:none; }
+.er-inspector { width:275px; flex:none; overflow:auto; border-left:1px solid rgb(var(--c-line)); padding:18px; color:rgb(var(--c-muted)); font-size:12px; line-height:1.55; }
+.er-inspector-heading { font-size:10px; letter-spacing:.09em; font-weight:700; margin-bottom:14px; }
+.er-inspector h3 { color:rgb(var(--c-ink)); font-size:14px; font-weight:700; overflow-wrap:anywhere; }.er-inspector h4 { color:rgb(var(--c-ink)); margin-top:18px; margin-bottom:6px; font-weight:600; }.er-inspector p { overflow-wrap:anywhere; margin-top:5px; }
+@media(max-width:850px) { .er-inspector { width:210px; }.er-toolbar label:nth-child(n) { width:150px; }.er-subbar { flex-wrap:wrap; } }

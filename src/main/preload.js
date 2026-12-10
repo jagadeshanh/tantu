@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('api', {
   schemas: call('db:schemas'),
   objects: call('db:objects'),
   meta: call('db:meta'),
+  erDiagram: call('db:erDiagram'),
   tableData: call('db:tableData'),
   tableQuery: call('db:tableQuery'),
   previewChanges: call('db:previewChanges'),

@@ -54,12 +54,14 @@ The following drivers and basic browsing/query paths are implemented in the sour
 
 - **Connectivity:** save connections, select TLS options where supported, and configure an SSH bastion. Copy a sanitized connection URL without its password.
 - **SQL development:** use Monaco-based console tabs, formatting, saved consoles, favorites, query history and cancellation. Manual transactions are available for supported drivers.
-- **Schema management:** browse objects, view table definitions, and compare schemas or result sets.
+- **Schema management:** browse objects, view table definitions, compare schemas or result sets, and open an ER diagram from the active connection.
 - **Data exploration:** filter and edit table data, review staged changes, import CSV/JSON, and export results as CSV, JSON, SQL INSERT, Markdown or TSV where supported.
 - **Security and connections:** choose keychain, session or ask password storage. Persistent secrets use an encrypted vault protected by Electron's OS-backed `safeStorage` when available.
 - **Database safety:** environment labels, read-only checks, missing-WHERE warnings and primary-key protection help make changes more deliberate. Enforcement varies by engine; use database permissions and backups as the authoritative controls.
 - **Performance and administration:** inspect EXPLAIN output and, where supported, activity, locks and storage. `EXPLAIN ANALYZE` can execute the statement; engine behavior varies.
 - **Developer experience:** use quick navigation and light, dark or system appearance.
+
+The ER diagram uses a layered layout with right-angle connectors at column rows. It shows declared foreign keys between tables visible in the selected database; select a table to inspect its columns and relationships. For databases with more than 40 entities, choose a focus table to view up to 40 connected tables, and search the full list to change focus. MongoDB collections have no inferred links, Redis has no relational diagram, and ClickHouse is shown without foreign keys.
 
 Advanced features are not universally available across all drivers, and permissions and server versions affect results. Test workflows against a non-production database first.
 

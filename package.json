@@ -27,6 +27,7 @@
   "dependencies": {
     "@clickhouse/client": "^1.25.0",
     "better-sqlite3": "^13.2.0",
+    "elkjs": "^0.12.2",
     "ioredis": "^6.1.0",
     "monaco-editor": "^0.52.0",
     "mongodb": "^7.9.1",

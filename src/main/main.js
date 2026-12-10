@@ -19,6 +19,7 @@ const {
 const { createConnectionStore } = require('./connectionStore');
 const { createWorkspaceStore } = require('./workspaceStore');
 const { openSshTunnel } = require('./sshTunnel');
+const { loadErDiagram } = require('./drivers/erDiagram');
 const {
   getActivity,
   killSession,
@@ -219,6 +220,7 @@ const wrap = (fn) => async (_e, ...a) => { try { return { ok: true, ...(await fn
 ipcMain.handle('db:databases', wrap(async (id) => ({ items: await getDriver(id).listDatabases() })));
 ipcMain.handle('db:schemas', wrap(async (id, db) => ({ items: await getDriver(id).listSchemas(db) })));
 ipcMain.handle('db:objects', wrap((id, db, schema) => getDriver(id).listObjects(db, schema)));
+ipcMain.handle('db:erDiagram', wrap((id, db) => loadErDiagram(getDriver(id), store.getMetadata(id)?.type, db)));
 ipcMain.handle('db:meta', wrap((id, db, schema, table) => getDriver(id).tableMeta(db, schema, table)));
 ipcMain.handle('db:tableData', wrap((id, db, schema, table, opts, queryId) => {
   const conn = store.getMetadata(id);

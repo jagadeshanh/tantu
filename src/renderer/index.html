@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8" />
 <meta http-equiv="Content-Security-Policy"
-  content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src blob: data:; img-src 'self' data:; connect-src 'self'" />
+  content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self' blob: data:; img-src 'self' data:; connect-src 'self'" />
 <title>Tantu</title>
 <link rel="stylesheet" href="tailwind.css" />
 <script src="theme-init.js"></script>
+<link rel="stylesheet" href="er-diagram.css">
 </head>
 <body class="h-full bg-bg font-sans text-[13px] text-ink antialiased">
 <div id="app" class="flex h-full flex-col">
@@ -51,6 +52,7 @@
       </button>
       <button id="btn-activity" class="btn-icon h-8 w-8" title="Live Activity, Locks &amp; Table Sizes"><i data-icon="activity" data-cls="h-4 w-4"></i></button>
       <button id="btn-import" class="btn-icon h-8 w-8" title="Import CSV / JSON into Table"><i data-icon="upload" data-cls="h-4 w-4"></i></button>
+      <button id="btn-er" class="btn h-8" title="Entity relationship diagram">ER diagram</button>
       <button id="btn-diff" class="btn-icon h-8 w-8" title="Schema Diff &amp; Result Diff"><i data-icon="diff" data-cls="h-4 w-4"></i></button>
       <span class="h-4 w-px bg-line"></span>
       <button id="btn-consoles" class="btn-icon h-8 w-8" title="Saved Consoles"><i data-icon="code" data-cls="h-4 w-4"></i></button>
@@ -611,6 +613,16 @@
   </div>
 </dialog>
 
+<dialog id="er-dialog" aria-labelledby="er-title">
+  <div class="er-shell">
+    <header class="er-header"><div><h2 id="er-title">ER diagram</h2><p>Explore tables and their declared relationships</p></div><button id="er-close" class="btn" aria-label="Close ER diagram">Close</button></header>
+    <div class="er-toolbar"><label>Database<select id="er-db" class="input"></select></label><label>Find a table<input id="er-filter" class="input" placeholder="Search schema or table" /></label><label>Focus table<select id="er-table" class="input"><option value="">Select a table</option></select></label><button id="er-load" class="btn">Refresh</button></div>
+    <div class="er-subbar"><span id="er-status" role="status"></span><span>Parent → child · lines connect key columns</span></div>
+    <div class="er-body"><div id="er-scroll" tabindex="0" aria-label="Diagram viewport; scroll to navigate. Select a focus table to explore relationships."><div id="er-space"><canvas id="er-canvas" aria-hidden="true"></canvas></div><div id="er-empty">Connect to a database to explore its tables.</div></div>
+      <aside class="er-inspector"><div class="er-inspector-heading">TABLE DETAILS</div><div id="er-details">Select a table in the diagram to inspect its columns and relationships.</div></aside></div>
+  </div>
+</dialog>
+
 <!-- Schema Diff & Result Diff Dialog -->
 <dialog id="diff-dialog" class="m-auto w-[880px] max-w-[95vw] overflow-hidden rounded-2xl border border-line bg-panel p-0 text-ink shadow-soft backdrop:bg-black/45 backdrop:backdrop-blur-sm">
   <div class="flex items-center justify-between border-b border-line px-6 py-4">
@@ -739,5 +751,6 @@
 <script src="../../node_modules/monaco-editor/min/vs/loader.js"></script>
 <script src="features.js"></script>
 <script src="renderer.js"></script>
+<script src="er-diagram.js"></script>
 </body>
 </html>
