@@ -1,7 +1,7 @@
 {
   "name": "tantu",
   "productName": "Tantu",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Tantu — an open-source, DataGrip-style database client built with Electron and Tailwind",
   "author": "Tantu Contributors",
   "homepage": "https://github.com/jagadeshanh/tantu",
