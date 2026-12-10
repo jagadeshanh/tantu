@@ -1,0 +1,33 @@
+name: Bug report
+description: Report a reproducible problem
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: Do not include passwords, connection strings with secrets, private data, or vulnerability details. See SECURITY.md for private reporting.
+  - type: input
+    id: version
+    attributes:
+      label: Tantu version and operating system
+    validations:
+      required: true
+  - type: input
+    id: database
+    attributes:
+      label: Database and server version, if relevant
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Sanitized logs or screenshots

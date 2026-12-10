@@ -1,3 +1,7 @@
+# Publishing guide: maintainer planning notes
+
+> This document describes proposed distribution and signing steps, not confirmed live channels. Homebrew, WinGet and store commands below are examples to be configured and verified before use. Prices, eligibility requirements and signing procedures may have changed. Do not run the repository initialization, commit or push examples in an existing checkout. See [installation](INSTALLATION.md) for currently documented downloads.
+
 # Building & Publishing Tantu v1.0.0
 
 This guide covers building and shipping **Tantu** across:
